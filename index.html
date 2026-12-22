@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+window.contextInfo = {"files":[],"materials":[],"crafts":[]};
+// 处理锚点链接跳转（srcDoc iframe 中锚点链接默认行为不正确）
+document.addEventListener('click', function(e) {
+  var anchor = e.target.closest('a');
+  if (anchor) {
+    var href = anchor.getAttribute('href');
+    if (href && href.startsWith('#')) {
+      e.preventDefault();
+      var targetId = href.slice(1);
+      var target = document.getElementById(targetId);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+  }
+});
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Neon Felt — 8-Ball Pool</title>
+<style>
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:radial-gradient(ellipse at 50% -15%, #212a3a 0%, #0d1117 50%, #05070a 100%);
+    color:#e8edf5;
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    display:flex;justify-content:center;
+    padding:14px 14px 22px;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+    min-height:100%;
+  }
+  #app{width:100%;max-width:1080px;min-width:0;display:flex;flex-direction:column;gap:10px;}
+
+  /* ---------- Top bar ---------- */
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+  .brand{display:flex;align-items:center;gap:11px;}
+  .logo{
+    width:40px;height:40px;border-radius:50%;position:relative;flex:0 0 auto;
+    background:radial-gradient(circle at 33% 27%, #4b515c 0%, #14171d 55%, #05060700 56%, #050607 100%);
+    background-color:#0b0d11;
+    display:grid;place-items:center;
+    box-shadow:0 0 0 1px rgba(255,255,255,.09), 0 8px 20px rgba(0,0,0,.65), inset 0 0 12px rgba(0,0,0,.8);
+  }
+  .logo i{
+    width:21px;height:21px;border-radius:50%;background:#fff;color:#111;
+    display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12.5px;
+    box-shadow:0 1px 3px rgba(0,0,0,.5);font-family:Georgia,serif;
+  }
+  .brand h1{margin:0;font-size:16px;letter-spacing:.4px;font-weight:800;
+    background:linear-gradient(90deg,#9ff5cd,#e9eef7 60%);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .brand p{margin:1px 0 0;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#7d8ba1;font-weight:600;}
+
+  .controls{display:flex;gap:8px;flex-wrap:wrap;}
+  .btn{
+    appearance:none;border:1px solid rgba(255,255,255,.13);
+    background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03));
+    color:#dfe7f2;padding:8px 14px;border-radius:10px;font-size:12.5px;font-weight:650;
+    cursor:pointer;transition:background .16s,border-color .16s,transform .08s,box-shadow .16s;
+    letter-spacing:.25px;white-space:nowrap;
+  }
+  .btn:hover{background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.06));border-color:rgba(255,255,255,.24);}
+  .btn:active{transform:translateY(1px);}
+  .btn.toggle.on{
+    border-color:rgba(80,225,155,.5);color:#a4f8cb;
+    background:linear-gradient(180deg,rgba(60,220,150,.20),rgba(60,220,150,.05));
+    box-shadow:0 0 16px rgba(60,220,150,.18);
+  }
+  .btn.toggle.off{opacity:.5;}
+  .btn.primary{
+    background:linear-gradient(180deg,#37d98c,#1aa96a);border-color:#25c47c;color:#04120b;font-weight:800;
+    box-shadow:0 6px 20px rgba(40,200,130,.35);
+  }
+  .btn.primary:hover{background:linear-gradient(180deg,#49e79a,#20b877);}
+
+  /* ---------- HUD ---------- */
+  .hud{display:grid;grid-template-columns:1fr minmax(150px,1.25fr) 1fr;gap:10px;align-items:stretch;}
+  .pcard{
+    position:relative;overflow:hidden;
+    background:linear-gradient(180deg,rgba(31,39,52,.9),rgba(15,20,27,.9));
+    border:1px solid rgba(255,255,255,.075);border-radius:14px;padding:9px 12px;
+    display:flex;flex-direction:column;gap:6px;transition:.25s;
+  }
+  .pcard::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:transparent;transition:.25s;}
+  .pcard.right::before{left:auto;right:0;}
+  .pcard.head{flex-direction:row;align-items:center;gap:10px;}
+  .pcard.active{border-color:rgba(90,232,170,.5);box-shadow:0 0 0 1px rgba(90,232,170,.2),0 0 26px rgba(50,210,140,.16);}
+  .pcard.active::before{background:linear-gradient(180deg,#5ce8a9,#1e9c68);}
+  .prow{display:flex;align-items:baseline;gap:8px;}
+  .pcard.right .prow{justify-content:flex-end;}
+  .pname{font-size:12.5px;font-weight:750;letter-spacing:.5px;color:#cfd9e8;}
+  .pcard.active .pname{color:#b6f7d7;}
+  .pgroup{
+    font-size:10px;font-weight:800;letter-spacing:1.4px;padding:2px 7px;border-radius:6px;
+    background:rgba(255,255,255,.07);color:#93a3ba;border:1px solid rgba(255,255,255,.07);
+  }
+  .pcard.active .pgroup{background:rgba(60,220,150,.15);color:#8ff0c1;border-color:rgba(60,220,150,.3);}
+  .pballs{display:flex;gap:3px;flex-wrap:wrap;}
+  .pcard.right .pballs{justify-content:flex-end;}
+  .mini{
+    display:inline-block;width:13px;height:13px;border-radius:50%;
+    border:1px solid rgba(0,0,0,.5);
+    box-shadow:inset -2px -2px 4px rgba(0,0,0,.5),inset 1px 1px 2px rgba(255,255,255,.45);
+    transition:.3s;
+  }
+  .mini.gone{opacity:.16;filter:grayscale(1);transform:scale(.82);}
+  .pleft{font-size:10.5px;color:#76869c;letter-spacing:.6px;font-weight:600;}
+  .pleft b{color:#cfd9e8;font-size:12px;}
+
+  .status{
+    background:linear-gradient(180deg,rgba(24,31,42,.92),rgba(13,17,23,.92));
+    border:1px solid rgba(255,255,255,.075);border-radius:14px;padding:9px 14px;
+    display:flex;flex-direction:column;justify-content:center;gap:3px;text-align:center;min-height:64px;
+  }
+  #statusMsg{font-size:13px;font-weight:700;color:#e9eff8;line-height:1.25;}
+  #statusSub{font-size:10.5px;color:#7f8ea4;letter-spacing:.35px;line-height:1.3;}
+
+  /* ---------- Table ---------- */
+  .table-wrap{position:relative;align-self:center;line-height:0;}
+  canvas{display:block;border-radius:16px;touch-action:none;cursor:crosshair;background:#2a1a0e;max-width:100%;
+    box-shadow:0 26px 44px rgba(0,0,0,.62), 0 0 0 1px rgba(255,255,255,.05);}
+
+  .overlay{
+    position:absolute;inset:0;border-radius:16px;z-index:5;
+    background:rgba(5,8,12,.74);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);
+    display:flex;align-items:center;justify-content:center;padding:16px;
+    line-height:1.5;animation:fade .25s ease;
+  }
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .overlay.hidden{display:none;}
+  .modal{
+    max-width:430px;width:100%;text-align:center;
+    background:linear-gradient(180deg,rgba(30,38,52,.97),rgba(14,18,25,.97));
+    border:1px solid rgba(255,255,255,.11);border-radius:16px;padding:20px 22px 18px;
+    box-shadow:0 22px 60px rgba(0,0,0,.7);
+  }
+  .modal h2{margin:0 0 2px;font-size:20px;letter-spacing:.3px;
+    background:linear-gradient(90deg,#9ff5cd,#e9eef7);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .modal .sub{margin:0 0 12px;font-size:10.5px;letter-spacing:2.2px;text-transform:uppercase;color:#7d8ba1;font-weight:700;}
+  .modal ul{margin:0 0 16px;padding:0;list-style:none;text-align:left;display:flex;flex-direction:column;gap:7px;}
+  .modal li{font-size:12.3px;color:#b9c5d6;display:flex;gap:8px;align-items:flex-start;}
+  .modal li b{color:#8ff0c1;font-weight:700;}
+  .modal li .dot{color:#3ddc9a;font-weight:900;line-height:1.4;}
+  #endMsg{font-size:13px;color:#b9c5d6;margin:0 0 16px;}
+
+  /* ---------- Footer ---------- */
+  .footer{display:flex;flex-direction:column;gap:8px;}
+  .power{display:flex;align-items:center;gap:10px;}
+  .plabel{font-size:10px;letter-spacing:2px;color:#7d8ba1;font-weight:800;}
+  .power-bar{
+    flex:1;height:13px;border-radius:8px;background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.09);overflow:hidden;box-shadow:inset 0 2px 5px rgba(0,0,0,.5);
+  }
+  .power-fill{height:100%;width:0%;border-radius:7px;background:#2ecc71;transition:width .045s linear,background .12s linear;
+    box-shadow:0 0 12px rgba(60,220,150,.4);}
+  .ppct{font-size:11px;font-weight:800;color:#cfd9e8;width:40px;text-align:right;font-variant-numeric:tabular-nums;}
+  .help{margin:0;font-size:11px;color:#65748a;line-height:1.5;text-align:center;letter-spacing:.2px;}
+
+  @media (max-width:640px){
+    .hud{grid-template-columns:1fr 1fr;}
+    .status{grid-column:1 / -1;order:-1;min-height:0;padding:8px 12px;}
+    .brand h1{font-size:14px;}
+    .btn{padding:7px 11px;font-size:11.5px;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo"><i>8</i></span>
+      <div>
+        <h1>Neon Felt</h1>
+        <p>8-Ball Pool</p>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn toggle on" id="btnAim">🎯 Aim Assist</button>
+      <button class="btn toggle on" id="btnSound">🔊 Sound</button>
+      <button class="btn" id="btnRack">↻ Reset Rack</button>
+      <button class="btn" id="btnNew">✦ New Game</button>
+    </div>
+  </header>
+
+  <div class="hud">
+    <div class="pcard" id="card0">
+      <div class="prow"><span class="pname">Player 1</span><span class="pgroup" id="grp0">OPEN</span></div>
+      <div class="pballs" id="balls0"></div>
+      <div class="pleft"><b id="left0">7</b> BALLS LEFT</div>
+    </div>
+
+    <div class="status">
+      <div id="statusMsg">Break the rack!</div>
+      <div id="statusSub">Drag away from the cue ball to aim &amp; power up.</div>
+    </div>
+
+    <div class="pcard right" id="card1">
+      <div class="prow"><span class="pgroup" id="grp1">OPEN</span><span class="pname">Player 2</span></div>
+      <div class="pballs" id="balls1"></div>
+      <div class="pleft"><b id="left1">7</b> BALLS LEFT</div>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <canvas id="table"></canvas>
+
+    <div class="overlay" id="introOverlay">
+      <div class="modal">
+        <h2>8-Ball Pool</h2>
+        <p class="sub">How to Play</p>
+        <ul>
+          <li><span class="dot">▸</span><span><b>Aim:</b> press &amp; drag anywhere — the shot fires in the direction from the cue ball toward your pointer.</span></li>
+          <li><span class="dot">▸</span><span><b>Power:</b> the farther you drag from the cue ball, the harder the shot. Release to strike.</span></li>
+          <li><span class="dot">▸</span><span><b>Ball in hand:</b> after a foul, tap a free spot to place the cue ball.</span></li>
+          <li><span class="dot">▸</span><span><b>Win:</b> clear your group (solids or stripes), then sink the 8-ball last.</span></li>
+        </ul>
+        <button class="btn primary" id="btnStart">Start Playing</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="endOverlay">
+      <div class="modal">
+        <h2 id="endTitle">Game Over</h2>
+        <p class="sub" id="endSub">Result</p>
+        <p id="endMsg">—</p>
+        <button class="btn primary" id="btnAgain">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="power">
+      <span class="plabel">POWER</span>
+      <div class="power-bar"><div class="power-fill" id="powerFill"></div></div>
+      <span class="ppct" id="powerPct">0%</span>
+    </div>
+    <p class="help" id="helpText">Open table — the first ball legally pocketed after the break assigns groups.</p>
+  </div>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* =========================================================================
+   CONSTANTS
+   ========================================================================= */
+const DPR      = Math.min(2, window.devicePixelRatio || 1);
+const RAIL     = 38;                       // wooden rail thickness (logical px)
+const PW       = 900, PH = 450;            // playable felt area
+const LW       = PW + RAIL * 2, LH = PH + RAIL * 2;
+const R        = 10;                       // ball radius
+const BALL_E   = 0.94;                     // ball-ball restitution
+const CUSH_E   = 0.90;                     // cushion restitution
+const FRICTION = 0.9875;                   // per-frame velocity multiplier @60fps
+const CONST_DECEL = 42;                    // constant rolling deceleration px/s^2
+const STOP_V   = 10;                       // below this speed a ball stops
+const FIXED_DT = 1 / 240;                  // physics sub-step
+const MAX_SPEED = 1950, MIN_SPEED = 130;
+
+const POCKETS = [
+  {x:0,       y:0,   r:22},
+  {x:PW/2,    y:0,   r:19},
+  {x:PW,      y:0,   r:22},
+  {x:0,       y:PH,  r:22},
+  {x:PW/2,    y:PH,  r:19},
+  {x:PW,      y:PH,  r:22}
+];
+
+const BALL_DEFS = {
+  1 :{color:'#f2c200', stripe:false}, 2 :{color:'#1f5fbf', stripe:false},
+  3 :{color:'#d02a2a', stripe:false}, 4 :{color:'#6d2f95', stripe:false},
+  5 :{color:'#e8721a', stripe:false}, 6 :{color:'#1f7a3a', stripe:false},
+  7 :{color:'#8a2230', stripe:false}, 8 :{color:'#17191f', stripe:false},
+  9 :{color:'#f2c200', stripe:true},  10:{color:'#1f5fbf', stripe:true},
+  11:{color:'#d02a2a', stripe:true},  12:{color:'#6d2f95', stripe:true},
+  13:{color:'#e8721a', stripe:true},  14:{color:'#1f7a3a', stripe:true},
+  15:{color:'#8a2230', stripe:true}
+};
+
+/* =========================================================================
+   DOM / CANVAS
+   ========================================================================= */
+const canvas = document.getElementById('table');
+const ctx    = canvas.getContext('2d');
+canvas.width  = Math.round(LW * DPR);
+canvas.height = Math.round(LH * DPR);
+ctx.setTransform(DPR,0,0,DPR,0,0);
+
+const elStatusMsg = document.getElementById('statusMsg');
+const elStatusSub = document.getElementById('statusSub');
+const elPowerFill = document.getElementById('powerFill');
+const elPowerPct  = document.getElementById('powerPct');
+const elHelp      = document.getElementById('helpText');
+const elIntro     = document.getElementById('introOverlay');
+const elEnd       = document.getElementById('endOverlay');
+const elEndTitle  = document.getElementById('endTitle');
+const elEndSub    = document.getElementById('endSub');
+const elEndMsg    = document.getElementById('endMsg');
+
+/* =========================================================================
+   STATE
+   ========================================================================= */
+let balls = [];
+let cue   = null;
+
+let currentPlayer = 0;
+let groups      = [null, null];      // 'solids' | 'stripes' | null
+let ballInHand  = false;
+let isBreakShot = true;
+let gameOver    = false;
+
+let shotActive = false;
+let shotInfo   = null;
+
+let aimDir     = {x:1, y:0};
+let power      = 0;
+let aiming     = false;
+let aimAssist  = true;
+let soundOn    = true;
+
+let lastPointer = null;              // table coords
+let stickOffset = 0;
+let strokeActive = false, strokeT = 0, strokeFrom = 0;
+
+let pocketFx = [];                   // little ring animations
+
+let feltPattern = null;
+
+/* =========================================================================
+   AUDIO (fully synthesised)
+   ========================================================================= */
+let audioCtx = null;
+let lastClickT = 0, lastThudT = 0;
+
+function ensureAudio(){
+  if(!soundOn) return;
+  try{
+    if(!audioCtx){
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if(AC) audioCtx = new AC();
+    }
+    if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }catch(e){ audioCtx = null; }
+}
+
+function tone(freq, dur, type, vol, delay){
+  if(!audioCtx || !soundOn) return;
+  const t0 = audioCtx.currentTime + (delay || 0);
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, t0);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(t0); o.stop(t0 + dur + 0.03);
+}
+
+function noise(dur, vol, filterFreq, delay){
+  if(!audioCtx || !soundOn) return;
+  const t0 = audioCtx.currentTime + (delay || 0);
+  const len = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
+  const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  const d = buf.getChannelData(0);
+  for(let i=0;i<len;i++){ d[i] = (Math.random()*2-1) * Math.pow(1 - i/len, 2.2); }
+  const src = audioCtx.createBufferSource(); src.buffer = buf;
+  const f = audioCtx.createBiquadFilter(); f.type='bandpass'; f.frequency.value = filterFreq; f.Q.value = 0.9;
+  const g = audioCtx.createGain(); g.gain.value = vol;
+  src.connect(f); f.connect(g); g.connect(audioCtx.destination);
+  src.start(t0);
+}
+
+function playClick(intensity){
+  if(!soundOn) return;
+  const now = performance.now();
+  if(now - lastClickT < 22) return;
+  lastClickT = now;
+  ensureAudio(); if(!audioCtx) return;
+  const i = Math.max(0.05, Math.min(1, intensity));
+  tone(760 + 900*i + Math.random()*180, 0.055, 'triangle', 0.045 + 0.11*i);
+  noise(0.03, 0.02 + 0.05*i, 2600, 0);
+}
+
+function playThud(intensity){
+  if(!soundOn) return;
+  const now = performance.now();
+  if(now - lastThudT < 32) return;
+  lastThudT = now;
+  ensureAudio(); if(!audioCtx) return;
+  const i = Math.max(0.05, Math.min(1, intensity));
+  tone(110 + Math.random()*45, 0.13, 'sine', 0.035 + 0.075*i);
+  noise(0.05, 0.02 + 0.045*i, 320, 0);
+}
+
+function playPocket(){
+  if(!soundOn) return;
+  ensureAudio(); if(!audioCtx) return;
+  tone(300, 0.10, 'sine', 0.10);
+  tone(190, 0.16, 'sine', 0.085, 0.07);
+  noise(0.10, 0.045, 700, 0.02);
+}
+
+function playCueHit(p){
+  if(!soundOn) return;
+  ensureAudio(); if(!audioCtx) return;
+  tone(520 + 500*p, 0.05, 'square', 0.03 + 0.05*p);
+  noise(0.04, 0.05 + 0.07*p, 1800, 0);
+}
+
+/* =========================================================================
+   BALL / RACK HELPERS
+   ========================================================================= */
+function makeBall(num, x, y){
+  const def = (num === 0) ? {color:'#f6f5ef', stripe:false} : BALL_DEFS[num];
+  return {
+    num, x, y, vx:0, vy:0, r:R,
+    color: def.color, stripe: def.stripe,
+    active: true, angle: Math.random()*Math.PI*2,
+    isCue: num === 0
+  };
+}
+
+function groupOf(num){
+  if(num === 8) return 'eight';
+  return num < 8 ? 'solids' : 'stripes';
+}
+
+function newRack(){
+  balls = [];
+  cue = makeBall(0, PW*0.25, PH/2);
+  balls.push(cue);
+
+  const rows = [
+    [1],
+    [9, 2],
+    [3, 8, 10],
+    [11, 4, 12, 5],
+    [6, 13, 7, 14, 15]
+  ];
+  const footX = PW*0.72, midY = PH/2;
+  const gap = 2*R + 0.6;
+  const rowDx = gap * Math.sqrt(3)/2;
+  for(let i=0;i<rows.length;i++){
+    for(let j=0;j<rows[i].length;j++){
+      balls.push(makeBall(rows[i][j], footX + i*rowDx, midY + (j - i/2)*gap));
+    }
+  }
+}
+
+function countRemaining(group){
+  let n = 0;
+  for(const b of balls) if(b.active && !b.isCue && groupOf(b.num) === group) n++;
+  return n;
+}
+
+function validCuePlacement(x, y){
+  if(x < R + 2 || x > PW - R - 2 || y < R + 2 || y > PH - R - 2) return false;
+  for(const p of POCKETS){
+    if(Math.hypot(x - p.x, y - p.y) < p.r + R + 3) return false;
+  }
+  for(const b of balls){
+    if(!b.active || b.isCue) continue;
+    if(Math.hypot(x - b.x, y - b.y) < 2*R + 1.5) return false;
+  }
+  return true;
+}
+
+/* =========================================================================
+   PHYSICS
+   ========================================================================= */
+function step(dt){
+  /* ---- integrate + friction ---- */
+  for(const b of balls){
+    if(!b.active) continue;
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+
+    const sp = Math.hypot(b.vx, b.vy);
+    if(sp > 0){
+      const damp = Math.pow(FRICTION, dt*60);
+      let nv = sp*damp - CONST_DECEL*dt;
+      if(nv < STOP_V) nv = 0;
+      const f = nv / sp;
+      b.vx *= f; b.vy *= f;
+      if(nv > 0) b.angle += (nv*dt)/R;
+    }
+  }
+
+  /* ---- ball vs ball ---- */
+  for(let i=0;i<balls.length;i++){
+    const a = balls[i];
+    if(!a.active) continue;
+    for(let j=i+1;j<balls.length;j++){
+      const b = balls[j];
+      if(!b.active) continue;
+
+      let dx = b.x - a.x, dy = b.y - a.y;
+      let d2 = dx*dx + dy*dy;
+      const minD = 2*R;
+      if(d2 >= minD*minD) continue;
+
+      let d = Math.sqrt(d2);
+      if(d < 1e-6){ dx = 0.01; dy = 0; d = 0.01; }
+      const nx = dx/d, ny = dy/d;
+      const overlap = minD - d;
+
+      // de-overlap so balls never sink into each other
+      a.x -= nx*overlap*0.5; a.y -= ny*overlap*0.5;
+      b.x += nx*overlap*0.5; b.y += ny*overlap*0.5;
+
+      const rel = (b.vx - a.vx)*nx + (b.vy - a.vy)*ny;
+      if(rel < 0){
+        const jimp = -(1 + BALL_E) * rel / 2;   // equal masses
+        a.vx -= jimp*nx; a.vy -= jimp*ny;
+        b.vx += jimp*nx; b.vy += jimp*ny;
+
+        if(shotInfo && shotInfo.firstHit === null && (a.isCue || b.isCue)){
+          shotInfo.firstHit = (a.isCue ? b : a).num;
+          shotInfo.cueContacted = true;
+        }
+        const impact = Math.min(1, -rel/1200);
+        if(impact > 0.025) playClick(impact);
+      }
+    }
+  }
+
+  /* ---- cushions ---- */
+  for(const b of balls){
+    if(!b.active) continue;
+    let hit = false, speed = 0;
+
+    if(b.x < R){ b.x = R; if(b.vx < 0){ speed = Math.abs(b.vx); b.vx = -b.vx*CUSH_E; hit = true; } }
+    else if(b.x > PW - R){ b.x = PW - R; if(b.vx > 0){ speed = Math.abs(b.vx); b.vx = -b.vx*CUSH_E; hit = true; } }
+    if(b.y < R){ b.y = R; if(b.vy < 0){ speed = Math.max(speed, Math.abs(b.vy)); b.vy = -b.vy*CUSH_E; hit = true; } }
+    else if(b.y > PH - R){ b.y = PH - R; if(b.vy > 0){ speed = Math.max(speed, Math.abs(b.vy)); b.vy = -b.vy*CUSH_E; hit = true; } }
+
+    if(hit){
+      if(shotInfo && shotInfo.cueContacted) shotInfo.railAfterContact = true;
+      if(speed > 22) playThud(Math.min(1, speed/1500));
+    }
+  }
+
+  /* ---- pockets ---- */
+  for(const b of balls){
+    if(!b.active) continue;
+    for(const p of POCKETS){
+      const dx = b.x - p.x, dy = b.y - p.y;
+      if(dx*dx + dy*dy < p.r*p.r){ pocketBall(b, p); break; }
+    }
+  }
+}
+
+function pocketBall(b, p){
+  b.active = false;
+  b.vx = 0; b.vy = 0;
+  pocketFx.push({x:p.x, y:p.y, t:0});
+
+  if(b.isCue){
+    if(shotInfo) shotInfo.cuePocketed = true;
+  }else{
+    if(shotInfo){
+      shotInfo.pocketed.push(b.num);
+      if(b.num === 8) shotInfo.eightPocketed = true;
+    }
+  }
+  playPocket();
+}
+
+function allStopped(){
+  for(const b of balls){
+    if(!b.active) continue;
+    if(b.vx !== 0 || b.vy !== 0) return false;
+  }
+  return true;
+}
+
+/* =========================================================================
+   RAYCAST / AIM ASSIST
+   ========================================================================= */
+function raycastAim(ox, oy, dx, dy){
+  let bt = Infinity, bhit = null;
+
+  for(const b of balls){
+    if(!b.active || b.isCue) continue;
+    const cx = b.x - ox, cy = b.y - oy;
+    const proj = cx*dx + cy*dy;
+    if(proj <= 0) continue;
+    const perp2 = cx*cx + cy*cy - proj*proj;
+    const rr = (2*R)*(2*R);
+    if(perp2 > rr) continue;
+    const t = proj - Math.sqrt(rr - perp2);
+    if(t > 0.5 && t < bt){ bt = t; bhit = b; }
+  }
+
+  let wt = Infinity, wall = null;
+  if(dx < -1e-9){ const t = (R - ox)/dx;        if(t > 0 && t < wt){ wt = t; wall = 'left';   } }
+  if(dx >  1e-9){ const t = (PW - R - ox)/dx;   if(t > 0 && t < wt){ wt = t; wall = 'right';  } }
+  if(dy < -1e-9){ const t = (R - oy)/dy;        if(t > 0 && t < wt){ wt = t; wall = 'top';    } }
+  if(dy >  1e-9){ const t = (PH - R - oy)/dy;   if(t > 0 && t < wt){ wt = t; wall = 'bottom'; } }
+
+  if(bt < wt) return {t:bt, type:'ball', ball:bhit};
+  return {t:wt, type:'wall', wall:wall};
+}
+
+/* =========================================================================
+   SHOT LIFECYCLE
+   ========================================================================= */
+function startShot(){
+  shotActive = true;
+  const g = groups[currentPlayer];
+  shotInfo = {
+    firstHit: null,
+    cueContacted: false,
+    railAfterContact: false,
+    pocketed: [],
+    cuePocketed: false,
+    eightPocketed: false,
+    myGroupWasClear: !!g && countRemaining(g) === 0,
+    isBreak: isBreakShot
+  };
+  setStatus(pname(currentPlayer) + ' shooting…', 'Balls rolling — wait for them to stop.');
+}
+
+function shoot(){
+  if(!cue || !cue.active || gameOver) return;
+  const p = Math.max(0.06, power);
+  const sp = MIN_SPEED + p*(MAX_SPEED - MIN_SPEED);
+  cue.vx = aimDir.x * sp;
+  cue.vy = aimDir.y * sp;
+
+  strokeFrom   = 14 + power*95;
+  strokeT      = 0;
+  strokeActive = true;
+  aiming       = false;
+
+  startShot();
+  playCueHit(p);
+  setPower(0);
+}
+
+function respotEight(){
+  const b = balls.find(x => x.num === 8);
+  if(!b) return false;
+  const footX = PW*0.72, midY = PH/2;
+  const cands = [{x:footX, y:midY}];
+  for(let ring=1; ring<=7; ring++){
+    for(let k=0;k<12;k++){
+      const a = k*Math.PI/6;
+      const dist = ring*(2*R + 2);
+      cands.push({x: footX + Math.cos(a)*dist, y: midY + Math.sin(a)*dist});
+    }
+  }
+  for(const c of cands){
+    if(c.x < R+1 || c.x > PW-R-1 || c.y < R+1 || c.y > PH-R-1) continue;
+    let ok = true;
+    for(const o of balls){
+      if(!o.active || o === b || o.isCue) continue;
+      if(Math.hypot(o.x - c.x, o.y - c.y) < 2*R + 0.5){ ok = false; break; }
+    }
+    if(ok){
+      b.x = c.x; b.y = c.y; b.vx = 0; b.vy = 0; b.active = true;
+      return true;
+    }
+  }
+  return false;
+}
+
+function endShot(){
+  const p = currentPlayer, opp = 1 - p;
+  const info = shotInfo;
+  const open = !groups[0] && !groups[1];
+
+  /* --- legality of first contact --- */
+  let legalFirst = false;
+  if(info.firstHit === null) legalFirst = false;
+  else if(open)              legalFirst = (info.firstHit !== 8);
+  else if(info.myGroupWasClear) legalFirst = (info.firstHit === 8);
+  else                       legalFirst = (groupOf(info.firstHit) === groups[p]);
+
+  /* --- fouls --- */
+  let foul = false, reason = '';
+  if(info.cuePocketed){ foul = true; reason = 'scratch — cue ball pocketed'; }
+  else if(info.firstHit === null){ foul = true; reason = 'no ball was contacted'; }
+  else if(!legalFirst){ foul = true; reason = 'the wrong ball was hit first'; }
+  else if(info.pocketed.length === 0 && !info.railAfterContact){
+    foul = true; reason = 'no rail contact after the hit';
+  }
+
+  /* --- 8-ball resolution --- */
+  if(info.eightPocketed){
+    if(info.isBreak){
+      respotEight();
+      const idx = info.pocketed.indexOf(8);
+      if(idx >= 0) info.pocketed.splice(idx, 1);
+      info.eightPocketed = false;
+      setStatus('The 8-ball was pocketed on the break — it is re-spotted.', 'No penalty. Keep shooting.');
+    }else{
+      if(info.myGroupWasClear && !foul){
+        return finishGame(p, 'Table cleared — 8-ball sunk!', pname(p) + ' pockets the 8-ball legally and wins the frame.');
+      }
+      if(!info.myGroupWasClear){
+        return finishGame(opp, pname(p) + ' sank the 8 early', pname(p) + ' pocketed the 8-ball before clearing their group. ' + pname(opp) + ' wins.');
+      }
+      return finishGame(opp, 'Foul on the 8-ball', pname(p) + ' fouled while pocketing the 8-ball. ' + pname(opp) + ' wins.');
+    }
+  }
+
+  /* --- group assignment on an open table --- */
+  let assignedNow = false;
+  if(open && !info.isBreak && !foul && info.pocketed.length > 0){
+    const first = info.pocketed.find(n => n !== 8);
+    if(first !== undefined){
+      groups[p] = groupOf(first);
+      groups[opp] = (groups[p] === 'solids') ? 'stripes' : 'solids';
+      assignedNow = true;
+    }
+  }
+
+  /* --- continue or pass --- */
+  let continueTurn = false;
+  if(!foul){
+    if(info.isBreak){
+      continueTurn = info.pocketed.some(n => n !== 8);
+    }else if(groups[p]){
+      continueTurn = info.pocketed.some(n => groupOf(n) === groups[p]);
+    }
+  }
+
+  /* --- apply outcome --- */
+  if(foul){
+    currentPlayer = opp;
+    ballInHand = true;
+    if(info.cuePocketed) cue.active = false;
+    lastPointer = cue.active ? {x: cue.x, y: cue.y} : {x: PW*0.25, y: PH/2};
+    setStatus('Foul — ' + reason + '.', pname(opp) + ' has ball in hand — tap a free spot to place the cue ball.');
+  }else if(continueTurn){
+    let sub = 'Balls rolling…';
+    if(assignedNow) sub = pname(p) + ' is now on ' + groups[p].toUpperCase() + '. Keep shooting!';
+    else sub = 'Nice pocket — shoot again.';
+    setStatus(pname(p) + ' continues.', sub);
+  }else{
+    currentPlayer = opp;
+    let sub = (groups[opp] ? pname(opp) + ' is on ' + groups[opp].toUpperCase() + '.' : 'Table is still open.');
+    if(assignedNow) sub = 'Groups assigned — ' + pname(p) + ' takes ' + groups[p].toUpperCase() + '.';
+    setStatus(pname(opp) + "'s turn.", sub);
+  }
+
+  isBreakShot = false;
+  updateHUD();
+
+  if(elHelp) elHelp.textContent = helpTextForTurn();
+}
+
+function finishGame(winner, title, msg){
+  gameOver   = true;
+  shotActive = false;
+  currentPlayer = winner;
+  updateHUD();
+  elEndTitle.textContent = pname(winner) + ' Wins!';
+  elEndSub.textContent   = title;
+  elEndMsg.textContent   = msg;
+  elEnd.classList.remove('hidden');
+  setStatus(pname(winner) + ' wins the frame!', title);
+  // victory jingle
+  if(soundOn){
+    ensureAudio();
+    tone(523, 0.16, 'triangle', 0.09, 0);
+    tone(659, 0.16, 'triangle', 0.09, 0.13);
+    tone(784, 0.30, 'triangle', 0.10, 0.26);
+  }
+}
+
+/* =========================================================================
+   HUD
+   ========================================================================= */
+function pname(i){ return i === 0 ? 'Player 1' : 'Player 2'; }
+
+function setStatus(msg, sub){
+  elStatusMsg.textContent = msg;
+  if(sub !== undefined) elStatusSub.textContent = sub;
+}
+
+function miniBg(num){
+  const def = BALL_DEFS[num];
+  if(!def) return '#888';
+  if(def.stripe){
+    return 'linear-gradient(180deg,#f4f4f0 0 24%,' + def.color + ' 24% 76%,#f4f4f0 76% 100%)';
+  }
+  return def.color;
+}
+
+function updateHUD(){
+  for(let i=0;i<2;i++){
+    const card = document.getElementById('card' + i);
+    card.classList.toggle('active', i === currentPlayer && !gameOver);
+
+    const g = groups[i];
+    const grpEl = document.getElementById('grp' + i);
+    grpEl.textContent = (g === 'solids') ? 'SOLIDS' : (g === 'stripes') ? 'STRIPES' : 'OPEN';
+
+    const lEl = document.getElementById('left' + i);
+    lEl.textContent = g ? countRemaining(g) : '—';
+
+    const wrapEl = document.getElementById('balls' + i);
+    wrapEl.innerHTML = '';
+    const nums = (g === 'stripes') ? [9,10,11,12,13,14,15]
+               : (g === 'solids')  ? [1,2,3,4,5,6,7]
+               : [];
+    for(const n of nums){
+      const b = balls.find(x => x.num === n);
+      const d = document.createElement('i');
+      d.className = 'mini' + ((b && b.active) ? '' : ' gone');
+      d.style.background = miniBg(n);
+      wrapEl.appendChild(d);
+    }
+  }
+}
+
+function helpTextForTurn(){
+  if(ballInHand) return 'Ball in hand — tap a free spot on the table to place the cue ball.';
+  if(!groups[0] && !groups[1]) return 'Open table — the first ball legally pocketed after the break assigns groups.';
+  const g = groups[currentPlayer];
+  if(g && countRemaining(g) === 0) return pname(currentPlayer) + ' has cleared their group — sink the 8-ball to win!';
+  return pname(currentPlayer) + ' is on ' + (g ? g.toUpperCase() : 'OPEN') + ' — pocket one to keep shooting, or you lose the turn.';
+}
+
+function setPower(v){
+  power = Math.max(0, Math.min(1, v));
+  const pct = Math.round(power*100);
+  elPowerFill.style.width = pct + '%';
+  elPowerFill.style.background = 'hsl(' + Math.round(140 - 132*power) + ',85%,55%)';
+  elPowerPct.textContent = pct + '%';
+}
+
+/* =========================================================================
+   INPUT
+   ========================================================================= */
+function toTable(e){
+  const r = canvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - r.left) / r.width  * LW - RAIL,
+    y: (e.clientY - r.top ) / r.height * LH - RAIL
+  };
+}
+
+function updateAim(pt){
+  if(!cue || !cue.active) return;
+  const dx = pt.x - cue.x, dy = pt.y - cue.y;
+  const dist = Math.hypot(dx, dy);
+  if(dist > 0.5){ aimDir = {x: dx/dist, y: dy/dist}; }
+  const pull = (dist - R - 11) / 265;
+  setPower(pull);
+}
+
+canvas.addEventListener('pointerdown', function(e){
+  if(e.cancelable) e.preventDefault();
+  ensureAudio();
+  if(gameOver) return;
+  if(!elIntro.classList.contains('hidden')) return;
+
+  const pt = toTable(e);
+  lastPointer = pt;
+
+  if(ballInHand){
+    if(validCuePlacement(pt.x, pt.y)) placeCueAt(pt.x, pt.y);
+    return;
+  }
+  if(shotActive || !cue || !cue.active) return;
+
+  aiming = true;
+  updateAim(pt);
+}, {passive:false});
+
+window.addEventListener('pointermove', function(e){
+  if(gameOver) return;
+  const pt = toTable(e);
+  lastPointer = pt;
+  if(ballInHand) return;
+  if(aiming && !shotActive) updateAim(pt);
+}, {passive:true});
+
+window.addEventListener('pointerup', function(e){
+  if(!aiming) return;
+  aiming = false;
+  const pt = toTable(e);
+  if(!shotActive && !ballInHand && power > 0){
+    updateAim(pt);
+    shoot();
+  }else{
+    setPower(0);
+  }
+}, {passive:true});
+
+window.addEventListener('pointercancel', function(){
+  if(aiming){ aiming = false; setPower(0); }
+});
+
+function placeCueAt(x, y){
+  cue.x = x; cue.y = y; cue.vx = 0; cue.vy = 0; cue.active = true;
+  ballInHand = false;
+  setStatus(pname(currentPlayer) + "'s turn.", 'Cue ball placed — drag away from it to aim, release to shoot.');
+  updateHUD();
+  if(elHelp) elHelp.textContent = helpTextForTurn();
+}
+
+/* =========================================================================
+   RENDERING
+   ========================================================================= */
+function roundRect(c, x, y, w, h, r){
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.lineTo(x + w - r, y);
+  c.quadraticCurveTo(x + w, y, x + w, y + r);
+  c.lineTo(x + w, y + h - r);
+  c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  c.lineTo(x + r, y + h);
+  c.quadraticCurveTo(x, y + h, x, y + h - r);
+  c.lineTo(x, y + r);
+  c.quadraticCurveTo(x, y, x + r, y);
+  c.closePath();
+}
+
+function buildFeltPattern(){
+  const c = document.createElement('canvas');
+  c.width = 180; c.height = 180;
+  const g = c.getContext('2d');
+  for(let i=0;i<5200;i++){
+    const x = Math.random()*180, y = Math.random()*180;
+    const a = Math.random()*0.05;
+    g.fillStyle = (Math.random() < 0.5)
+      ? 'rgba(255,255,255,' + a.toFixed(3) + ')'
+      : 'rgba(0,0,0,' + a.toFixed(3) + ')';
+    g.fillRect(x, y, 1, 1);
+  }
+  feltPattern = ctx.createPattern(c, 'repeat');
+}
+
+function drawTable(){
+  const c = ctx;
+
+  /* ---- wooden frame ---- */
+  c.save();
+  roundRect(c, 0, 0, LW, LH, 20);
+  const wood = c.createLinearGradient(0, 0, 0, LH);
+  wood.addColorStop(0,    '#8a5f39');
+  wood.addColorStop(0.16, '#674326');
+  wood.addColorStop(0.5,  '#553418');
+  wood.addColorStop(0.84, '#412914');
+  wood.addColorStop(1,    '#2e1c0d');
+  c.fillStyle = wood;
+  c.fill();
+
+  c.save();
+  c.clip();
+  // subtle grain
+  c.globalAlpha = 0.07;
+  c.strokeStyle = '#1a0f06';
+  c.lineWidth = 1.4;
+  for(let i=0;i<26;i++){
+    const y = i * (LH/26) + 4;
+    c.beginPath();
+    c.moveTo(-10, y);
+    c.bezierCurveTo(LW*0.3, y + 5, LW*0.65, y - 6, LW + 10, y + 3);
+    c.stroke();
+  }
+  c.globalAlpha = 1;
+  c.restore();
+
+  // inner bevel
+  roundRect(c, 5, 5, LW-10, LH-10, 17);
+  c.strokeStyle = 'rgba(255,255,255,.10)';
+  c.lineWidth = 2;
+  c.stroke();
+  roundRect(c, 9, 9, LW-18, LH-18, 15);
+  c.strokeStyle = 'rgba(0,0,0,.45)';
+  c.lineWidth = 3;
+  c.stroke();
+  c.restore();
+
+  /* ---- felt ---- */
+  c.save();
+  c.beginPath();
+  c.rect(RAIL, RAIL, PW, PH);
+  const cx = RAIL + PW/2, cy = RAIL + PH/2;
+  const felt = c.createRadialGradient(cx, cy, 30, cx, cy, PW*0.72);
+  felt.addColorStop(0,    '#1e8253');
+  felt.addColorStop(0.45, '#17693f');
+  felt.addColorStop(0.78, '#0f5030');
+  felt.addColorStop(1,    '#072a1b');
+  c.fillStyle = felt;
+  c.fill();
+
+  if(feltPattern){
+    c.globalAlpha = 0.6;
+    c.fillStyle = feltPattern;
+    c.fill();
+    c.globalAlpha = 1;
+  }
+  c.restore();
+
+  /* ---- inner shadow on felt ---- */
+  innerShadow(c, RAIL, RAIL, PW, PH, 30, 0.55);
+
+  /* ---- head string & spots ---- */
+  c.save();
+  c.strokeStyle = 'rgba(255,255,255,.10)';
+  c.lineWidth = 1.5;
+  c.beginPath();
+  c.moveTo(RAIL + PW*0.25, RAIL + 2);
+  c.lineTo(RAIL + PW*0.25, RAIL + PH - 2);
+  c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.14)';
+  c.beginPath(); c.arc(RAIL + PW*0.25, RAIL + PH/2, 2.4, 0, 6.2832); c.fill();
+  c.beginPath(); c.arc(RAIL + PW*0.72, RAIL + PH/2, 2.4, 0, 6.2832); c.fill();
+  c.restore();
+
+  /* ---- pockets ---- */
+  for(const p of POCKETS){
+    const x = RAIL + p.x, y = RAIL + p.y;
+    const r = p.r + 2.5;
+    const g = c.createRadialGradient(x, y, r*0.12, x, y, r);
+    g.addColorStop(0,   '#000000');
+    g.addColorStop(0.65,'#04060a');
+    g.addColorStop(0.88,'#0c1016');
+    g.addColorStop(1,   '#161b23');
+    c.beginPath(); c.arc(x, y, r, 0, 6.2832);
+    c.fillStyle = g; c.fill();
+
+    c.beginPath(); c.arc(x, y, r, 0, 6.2832);
+    c.strokeStyle = 'rgba(0,0,0,.85)'; c.lineWidth = 2.5; c.stroke();
+
+    c.beginPath(); c.arc(x, y, r + 2, 0, 6.2832);
+    c.strokeStyle = 'rgba(255,255,255,.055)'; c.lineWidth = 1.6; c.stroke();
+  }
+
+  /* ---- vignette ---- */
+  const v = c.createRadialGradient(LW/2, LH/2, LH*0.28, LW/2, LH/2, LH*1.0);
+  v.addColorStop(0, 'rgba(0,0,0,0)');
+  v.addColorStop(1, 'rgba(0,0,0,.45)');
+  c.save();
+  roundRect(c, 0, 0, LW, LH, 20);
+  c.fillStyle = v; c.fill();
+  c.restore();
+}
+
+function innerShadow(c, x, y, w, h, depth, alpha){
+  let g;
+  g = c.createLinearGradient(0, y, 0, y+depth);
+  g.addColorStop(0, 'rgba(0,0,0,' + alpha + ')'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = g; c.fillRect(x, y, w, depth);
+
+  g = c.createLinearGradient(0, y+h-depth, 0, y+h);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,' + alpha + ')');
+  c.fillStyle = g; c.fillRect(x, y+h-depth, w, depth);
+
+  g = c.createLinearGradient(x, 0, x+depth, 0);
+  g.addColorStop(0, 'rgba(0,0,0,' + alpha + ')'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = g; c.fillRect(x, y, depth, h);
+
+  g = c.createLinearGradient(x+w-depth, 0, x+w, 0);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,' + alpha + ')');
+  c.fillStyle = g; c.fillRect(x+w-depth, y, depth, h);
+}
+
+function drawBallShadow(b){
+  const x = RAIL + b.x, y = RAIL + b.y;
+  const g = ctx.createRadialGradient(x + 2.2, y + 3.4, 0, x + 2.2, y + 3.4, R*1.55);
+  g.addColorStop(0, 'rgba(0,0,0,.5)');
+  g.addColorStop(0.6, 'rgba(0,0,0,.22)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.beginPath();
+  ctx.ellipse(x + 2.2, y + 3.4, R*1.5, R*1.32, 0, 0, 6.2832);
+  ctx.fillStyle = g;
+  ctx.fill();
+}
+
+function drawBall(b){
+  const c = ctx;
+  const x = RAIL + b.x, y = RAIL + b.y;
+
+  c.save();
+  c.beginPath();
+  c.arc(x, y, R, 0, 6.2832);
+  c.clip();
+
+  // base
+  if(b.isCue){
+    c.fillStyle = '#f8f7f1';
+    c.fillRect(x-R, y-R, 2*R, 2*R);
+  }else if(b.stripe){
+    c.fillStyle = '#f4f3ec';
+    c.fillRect(x-R, y-R, 2*R, 2*R);
+    c.save();
+    c.translate(x, y);
+    c.rotate(b.angle);
+    c.fillStyle = b.color;
+    c.fillRect(-R*1.3, -R*0.60, R*2.6, R*1.20);
+    c.restore();
+  }else{
+    c.fillStyle = b.color;
+    c.fillRect(x-R, y-R, 2*R, 2*R);
+  }
+
+  // spherical shading
+  const sh = c.createRadialGradient(x - R*0.36, y - R*0.42, R*0.08, x - R*0.05, y, R*1.28);
+  sh.addColorStop(0,    'rgba(255,255,255,.62)');
+  sh.addColorStop(0.30, 'rgba(255,255,255,.09)');
+  sh.addColorStop(0.68, 'rgba(0,0,0,.10)');
+  sh.addColorStop(1,    'rgba(0,0,0,.55)');
+  c.fillStyle = sh;
+  c.fillRect(x-R, y-R, 2*R, 2*R);
+
+  // bottom bounce light
+  const bl = c.createRadialGradient(x + R*0.25, y + R*0.55, 0, x + R*0.25, y + R*0.55, R*0.9);
+  bl.addColorStop(0, 'rgba(120,190,150,.16)');
+  bl.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = bl;
+  c.fillRect(x-R, y-R, 2*R, 2*R);
+
+  c.restore();
+
+  // number badge
+  if(!b.isCue){
+    c.beginPath();
+    c.arc(x, y, R*0.58, 0, 6.2832);
+    c.fillStyle = 'rgba(250,250,246,.96)';
+    c.fill();
+    c.strokeStyle = 'rgba(0,0,0,.14)';
+    c.lineWidth = 0.8;
+    c.stroke();
+
+    c.fillStyle = '#141821';
+    const two = b.num > 9;
+    c.font = '700 ' + (two ? R*0.66 : R*0.86).toFixed(1) + 'px ui-sans-serif,system-ui,Arial,sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(String(b.num), x, y + R*0.06);
+  }
+
+  // specular highlight
+  c.beginPath();
+  c.arc(x - R*0.34, y - R*0.38, R*0.24, 0, 6.2832);
+  c.fillStyle = 'rgba(255,255,255,.75)';
+  c.fill();
+
+  // rim
+  c.beginPath();
+  c.arc(x, y, R - 0.4, 0, 6.2832);
+  c.strokeStyle = 'rgba(0,0,0,.35)';
+  c.lineWidth = 0.9;
+  c.stroke();
+}
+
+function drawPocketFx(dt){
+  const c = ctx;
+  for(let i=pocketFx.length-1;i>=0;i--){
+    const f = pocketFx[i];
+    f.t += dt;
+    if(f.t > 0.45){ pocketFx.splice(i,1); continue; }
+    const k = f.t/0.45;
+    const x = RAIL + f.x, y = RAIL + f.y;
+    c.beginPath();
+    c.arc(x, y, 10 + k*30, 0, 6.2832);
+    c.strokeStyle = 'rgba(120,255,190,' + (0.5*(1-k)).toFixed(3) + ')';
+    c.lineWidth = 2.2*(1-k) + 0.4;
+    c.stroke();
+  }
+}
+
+function drawGhostCue(){
+  if(!lastPointer) return;
+  const ok = validCuePlacement(lastPointer.x, lastPointer.y);
+  const x = RAIL + lastPointer.x, y = RAIL + lastPointer.y;
+  const c = ctx;
+  c.save();
+  c.globalAlpha = 0.85;
+  c.beginPath(); c.arc(x, y, R, 0, 6.2832);
+  c.fillStyle = ok ? 'rgba(250,250,245,.9)' : 'rgba(255,95,95,.55)';
+  c.fill();
+  c.strokeStyle = ok ? 'rgba(70,235,160,.95)' : 'rgba(255,110,110,.95)';
+  c.lineWidth = 2;
+  c.stroke();
+  c.globalAlpha = 0.5;
+  c.beginPath(); c.arc(x, y, R + 5 + Math.sin(performance.now()/260)*1.6, 0, 6.2832);
+  c.strokeStyle = ok ? 'rgba(70,235,160,.6)' : 'rgba(255,110,110,.6)';
+  c.lineWidth = 1.2;
+  c.stroke();
+  c.restore();
+}
+
+function drawAimGuide(){
+  if(!cue || !cue.active) return;
+  const c = ctx;
+  const ox = RAIL + cue.x, oy = RAIL + cue.y;
+  const d = aimDir;
+  const hit = raycastAim(cue.x, cue.y, d.x, d.y);
+  const px = ox + d.x*hit.t, py = oy + d.y*hit.t;
+
+  c.save();
+  // main dashed line
+  c.setLineDash([8, 7]);
+  c.lineWidth = 1.7;
+  c.strokeStyle = 'rgba(255,255,255,.5)';
+  c.beginPath();
+  c.moveTo(ox + d.x*(R + 1), oy + d.y*(R + 1));
+  c.lineTo(px, py);
+  c.stroke();
+  c.setLineDash([]);
+
+  if(hit.type === 'ball' && hit.ball){
+    // ghost ball
+    c.beginPath(); c.arc(px, py, R, 0, 6.2832);
+    c.fillStyle = 'rgba(255,255,255,.10)';
+    c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.72)';
+    c.lineWidth = 1.4;
+    c.stroke();
+
+    // object ball predicted direction
+    const bx = RAIL + hit.ball.x, by = RAIL + hit.ball.y;
+    let nx = bx - px, ny = by - py;
+    const nl = Math.hypot(nx, ny) || 1;
+    nx /= nl; ny /= nl;
+    c.beginPath();
+    c.moveTo(bx + nx*R, by + ny*R);
+    c.lineTo(bx + nx*(R + 62), by + ny*(R + 62));
+    c.strokeStyle = 'rgba(255,224,120,.85)';
+    c.lineWidth = 2.2;
+    c.stroke();
+
+    // cue ball tangent deflection
+    const tang = d.x*nx + d.y*ny;
+    let tx = d.x - tang*nx, ty = d.y - tang*ny;
+    const tl = Math.hypot(tx, ty);
+    if(tl > 0.06){
+      tx /= tl; ty /= tl;
+      c.setLineDash([5, 6]);
+      c.beginPath();
+      c.moveTo(px, py);
+      c.lineTo(px + tx*40, py + ty*40);
+      c.strokeStyle = 'rgba(150,215,255,.7)';
+      c.lineWidth = 1.5;
+      c.stroke();
+      c.setLineDash([]);
+    }
+  }else{
+    // cushion reflection preview
+    let rx = d.x, ry = d.y;
+    if(hit.wall === 'left' || hit.wall === 'right') rx = -rx;
+    if(hit.wall === 'top'  || hit.wall === 'bottom') ry = -ry;
+    c.setLineDash([4, 6]);
+    c.lineWidth = 1.3;
+    c.strokeStyle = 'rgba(150,215,255,.55)';
+    c.beginPath();
+    c.moveTo(px, py);
+    c.lineTo(px + rx*46, py + ry*46);
+    c.stroke();
+    c.setLineDash([]);
+
+    c.beginPath(); c.arc(px, py, 3, 0, 6.2832);
+    c.fillStyle = 'rgba(255,255,255,.7)';
+    c.fill();
+  }
+  c.restore();
+}
+
+function drawCueStick(){
+  if(!cue || !cue.active) return;
+  if(ballInHand) return;
+  const c = ctx;
+  const d = aimDir;
+  const nx = -d.y, ny = d.x;
+  const cbx = RAIL + cue.x, cby = RAIL + cue.y;
+
+  const tipDist = R + 3 + stickOffset;
+  const tipX = cbx - d.x*tipDist, tipY = cby - d.y*tipDist;
+  const LEN = 430;
+  const buttX = tipX - d.x*LEN, buttY = tipY - d.y*LEN;
+  const tw = 2.5, bw = 7.4;
+
+  c.save();
+  // shadow
+  c.save();
+  c.globalAlpha = 0.28;
+  c.translate(3, 5);
+  c.beginPath();
+  c.moveTo(tipX + nx*tw, tipY + ny*tw);
+  c.lineTo(buttX + nx*bw, buttY + ny*bw);
+  c.lineTo(buttX - nx*bw, buttY - ny*bw);
+  c.lineTo(tipX - nx*tw, tipY - ny*tw);
+  c.closePath();
+  c.fillStyle = '#000';
+  c.fill();
+  c.restore();
+
+  const g = c.createLinearGradient(tipX, tipY, buttX, buttY);
+  g.addColorStop(0,    '#f3e3bd');
+  g.addColorStop(0.05, '#dfc89a');
+  g.addColorStop(0.30, '#b8823f');
+  g.addColorStop(0.62, '#7b4e24');
+  g.addColorStop(0.86, '#4a2a13');
+  g.addColorStop(1,    '#2c180b');
+
+  c.beginPath();
+  c.moveTo(tipX + nx*tw, tipY + ny*tw);
+  c.lineTo(buttX + nx*bw, buttY + ny*bw);
+  c.lineTo(buttX - nx*bw, buttY - ny*bw);
+  c.lineTo(tipX - nx*tw, tipY - ny*tw);
+  c.closePath();
+  c.fillStyle = g;
+  c.fill();
+  c.strokeStyle = 'rgba(0,0,0,.45)';
+  c.lineWidth = 0.8;
+  c.stroke();
+
+  // highlight along the shaft
+  c.beginPath();
+  c.moveTo(tipX + nx*tw*0.35, tipY + ny*tw*0.35);
+  c.lineTo(buttX + nx*bw*0.35, buttY + ny*bw*0.35);
+  c.strokeStyle = 'rgba(255,255,255,.22)';
+  c.lineWidth = 1.1;
+  c.stroke();
+
+  // ferrule
+  const fX = tipX - d.x*15, fY = tipY - d.y*15;
+  c.beginPath();
+  c.moveTo(tipX + nx*tw, tipY + ny*tw);
+  c.lineTo(fX + nx*2.9, fY + ny*2.9);
+  c.lineTo(fX - nx*2.9, fY - ny*2.9);
+  c.lineTo(tipX - nx*tw, tipY - ny*tw);
+  c.closePath();
+  c.fillStyle = '#f1ebdf';
+  c.fill();
+
+  // leather tip
+  c.beginPath();
+  c.arc(tipX, tipY, 2.6, 0, 6.2832);
+  c.fillStyle = '#2b6cb0';
+  c.fill();
+
+  c.restore();
+}
+
+function render(dt){
+  const c = ctx;
+  c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  c.clearRect(0, 0, LW, LH);
+
+  drawTable();
+
+  for(const b of balls){
+    if(!b.active) continue;
+    if(b.isCue && ballInHand) continue;
+    drawBallShadow(b);
+  }
+  for(const b of balls){
+    if(!b.active) continue;
+    if(b.isCue && ballInHand) continue;
+    drawBall(b);
+  }
+
+  if(ballInHand && !gameOver) drawGhostCue();
+
+  if(aiming && aimAssist && !ballInHand && !gameOver && !shotActive) drawAimGuide();
+  if((aiming || strokeActive) && !ballInHand && !gameOver) drawCueStick();
+
+  drawPocketFx(dt);
+}
+
+/* =========================================================================
+   MAIN LOOP
+   ========================================================================= */
+let lastT = performance.now();
+let accT = 0;
+
+function updateStickOffset(){
+  if(aiming && !ballInHand && !gameOver){
+    stickOffset = 14 + power*95;
+  }else if(strokeActive){
+    const k = Math.min(1, strokeT/0.13);
+    const e = 1 - Math.pow(1 - k, 3);
+    stickOffset = strokeFrom*(1 - e) + (-4)*e;
+  }else{
+    stickOffset = 0;
+  }
+}
+
+function frame(now){
+  let dt = (now - lastT)/1000;
+  lastT = now;
+  if(!isFinite(dt) || dt < 0) dt = 0;
+  dt = Math.min(0.05, dt);
+
+  if(shotActive){
+    accT += dt;
+    let guard = 0;
+    while(accT >= FIXED_DT && guard < 90){
+      step(FIXED_DT);
+      accT -= FIXED_DT;
+      guard++;
+    }
+    if(guard >= 90) accT = 0;
+    if(allStopped()){
+      shotActive = false;
+      accT = 0;
+      endShot();
+    }
+  }
+
+  if(strokeActive){
+    strokeT += dt;
+    if(strokeT >= 0.19) strokeActive = false;
+  }
+
+  updateStickOffset();
+  render(dt);
+  requestAnimationFrame(frame);
+}
+
+/* =========================================================================
+   RESIZE
+   ========================================================================= */
+function resize(){
+  const app  = document.getElementById('app');
+  const availW = Math.max(240, app.clientWidth || (window.innerWidth - 40));
+  const availH = Math.max(220, window.innerHeight * 0.56);
+  const scale = Math.min(availW/LW, availH/LH);
+  canvas.style.width  = Math.round(LW*scale) + 'px';
+  canvas.style.height = Math.round(LH*scale) + 'px';
+}
+
+/* =========================================================================
+   GAME CONTROLS
+   ========================================================================= */
+function resetGame(fullReset){
+  balls = [];
+  groups = [null, null];
+  ballInHand = false;
+  isBreakShot = true;
+  gameOver = false;
+  shotActive = false;
+  shotInfo = null;
+  aiming = false;
+  strokeActive = false;
+  pocketFx = [];
+  accT = 0;
+  setPower(0);
+  elEnd.classList.add('hidden');
+
+  if(fullReset) currentPlayer = 0;
+
+  newRack();
+  updateHUD();
+  setStatus(pname(currentPlayer) + ' to break.', 'Drag away from the cue ball to aim, release to shoot.');
+  if(elHelp) elHelp.textContent = helpTextForTurn();
+}
+
+document.getElementById('btnNew').addEventListener('click', function(){
+  ensureAudio();
+  resetGame(true);
+});
+
+document.getElementById('btnRack').addEventListener('click', function(){
+  ensureAudio();
+  resetGame(false);
+});
+
+document.getElementById('btnAgain').addEventListener('click', function(){
+  resetGame(true);
+});
+
+document.getElementById('btnAim').addEventListener('click', function(e){
+  aimAssist = !aimAssist;
+  e.currentTarget.classList.toggle('on', aimAssist);
+  e.currentTarget.classList.toggle('off', !aimAssist);
+});
+
+document.getElementById('btnSound').addEventListener('click', function(e){
+  soundOn = !soundOn;
+  e.currentTarget.classList.toggle('on', soundOn);
+  e.currentTarget.classList.toggle('off', !soundOn);
+  e.currentTarget.textContent = soundOn ? '🔊 Sound' : '🔇 Muted';
+  if(soundOn){ ensureAudio(); playClick(0.4); }
+});
+
+function dismissIntro(){
+  elIntro.classList.add('hidden');
+  ensureAudio();
+}
+document.getElementById('btnStart').addEventListener('click', dismissIntro);
+elIntro.addEventListener('click', function(e){ if(e.target === elIntro) dismissIntro(); });
+
+/* =========================================================================
+   BOOT
+   ========================================================================= */
+buildFeltPattern();
+newRack();
+resize();
+updateHUD();
+setStatus('Player 1 to break.', 'Drag away from the cue ball to aim, release to shoot.');
+elHelp.textContent = helpTextForTurn();
+
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', function(){ setTimeout(resize, 120); });
+
+requestAnimationFrame(frame);
+
+})();
+</script>
+</body>
+</html>
